@@ -2,13 +2,17 @@
 
 A read-only status HUD for Road to Vostok and Metro Mod Loader.
 
-## Prepared 0.4.8: optional cells
+## 0.4.9: AI Director 1.19
+
+Mini HUD can now count verified direct player final blows through the reviewed AI Director 1.19 implementation. It does not import AI Director's count or credit delayed deaths without verifiable attacker evidence. Two direct player weapon kills were verified in game with bleeding off; see [validation and limits](VALIDATION.md) and [release notes](RELEASE-NOTES-0.4.9.md). If you use AI Director's own counter, hide Mini HUD's skull using **Show kill counter** while keeping the clock.
+
+## 0.4.8: optional cells
 
 The Time-slot clock remains the foundation. MCM now has independent **Show trader timer** and **Show kill counter** settings. Both default to on, including upgrades with no saved value for the new keys. Hide either for a two-cell row, or both for a compact clock-only panel. The existing watch requirement, unavailable placeholder, optional equipment bypass, Toggle/Always on modes, saved shortcut, scale and placement remain unchanged.
 
 These are presentation options: kill tracking, attribution safeguards and reset rules continue while the counter is hidden. Hiding the trader timer does not modify native timers. This is not a way to disable kill-observer hooks or bypass compatibility checks. Source changes are confined to Settings and Panel, plus release metadata. The 0.4.7 compatibility information below remains applicable.
 
-This is an unreleased 0.4.8 candidate prepared for draft pull-request review. Focused automated validation is recorded in [VALIDATION.md](VALIDATION.md). The focused in-game acceptance test is complete, including hidden-count continuity and preference persistence after relaunch. Public CI and review results are tracked in the pull request; merge and publication require separate authorization. The existing Lava-associated shutdown caveat remains; see the evidence limits in VALIDATION.md. No game, loader, companion mods, profile or test artifacts are distributed in the VMZ.
+The 0.4.8 gameplay tests covered hidden-count continuity and preference persistence after relaunch; see [VALIDATION.md](VALIDATION.md). The existing Lava-associated shutdown caveat remains; see the evidence limits in VALIDATION.md. No game, loader, companion mods, profile or test artifacts are distributed in the VMZ.
 
 ## Compatibility baseline
 

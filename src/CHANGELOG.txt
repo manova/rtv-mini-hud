@@ -1,3 +1,10 @@
+Mini HUD 0.4.9
+
+Fixes the kill counter for verified direct player final blows with the
+reviewed AI Director 1.19 implementation. Delayed deaths without verified
+attacker evidence still make the count unavailable rather than guessing.
+The clock, trader timer and display settings are unchanged.
+
 Mini HUD 0.4.8
 2026-11-12
 
