@@ -7,6 +7,11 @@ const Reader := preload("res://rtv-mini-hud/TimerReader.gd")
 const Native := preload("res://rtv-mini-hud/NativeAIContract.gd")
 const Callbacks := preload("res://rtv-mini-hud/CallbackContracts.gd")
 const AI_PATH := "res://Scripts/AI.gd"
+# Direct native final blows only, on the exact reviewed AI Director 1.19 scripts.
+const DIRECTOR_AI_PATH := "res://mods/AIDirector/AIDirectorAI.gd"
+const DIRECTOR_HOST_PATH := "res://mods/AIDirector/AIDirectorMod.gd"
+const DIRECTOR_AI_SHA := "b44b316b266125c8922fec0fd69109fd05630af2561f73ea7015d6b96a4e12b3"
+const DIRECTOR_HOST_SHA := "d97fdbace1a988d5aeae8b54e5b81894cfe20b4b249b1612c34c6bd3c87c1d30"
 const LOADER_SHAS := {
  "30c39e3846957f43925e49ef2449c2ca8f6940c77446af169cfafc858975bcc8": "3.4.2",
  "1fa1d7d9dd3029582758a76b00f5d70428fd915e2d54a58a64ca0fdf2f0cd3e7": "3.5.0"
@@ -42,6 +47,8 @@ var _dead := false
 var _menu := false
 var _reading := false
 var _read_reentry := false
+# Rehash only on source change; cache exact source text for the same resource.
+var _director_sources: Dictionary = {}
 var _fixture_contract := false # Explicitly enabled only by isolated test entry.
 
 func install(owner: Node, lib: Object, fixture_script: Script = null) -> void:
@@ -261,6 +268,21 @@ func read() -> Dictionary:
 		return {"status":"unavailable", "value":"N/A", "icon":"skull"}
 	return {"status":"running", "value":str(count if cumulative else visit_count), "icon":"skull"}
 
+func _director_source_matches(script: Script, path: String, digest: String) -> bool:
+	if script == null or script.resource_path != path or not script.has_source_code(): return false
+	var source := script.source_code
+	var cached: Dictionary = _director_sources.get(path, {})
+	if cached.get("script") == script and cached.get("source") == source: return true
+	if source.replace("\r\n", "\n").sha256_text() != digest: return false
+	_director_sources[path] = {"script":script, "source":source}
+	return true
+
+func _reviewed_director_script(target: Node, script: Script) -> bool:
+	if script == null or script.get_base_script() != _script: return false
+	if not _director_source_matches(script, DIRECTOR_AI_PATH, DIRECTOR_AI_SHA): return false
+	var host := target.get_tree().root.get_node_or_null("AIDirectorBoot") if target.is_inside_tree() else null
+	return is_instance_valid(host) and target.get(&"host") == host and _director_source_matches(host.get_script(), DIRECTOR_HOST_PATH, DIRECTOR_HOST_SHA)
+
 static func _finite(value) -> bool:
 	return (value is int or value is float) and is_finite(float(value))
 
@@ -285,8 +307,11 @@ func _begin(kind: String, actor, args: Array, typed: bool) -> void:
 	if not coverage.is_empty(): _ambiguous(coverage); return
 	var scene := _scene()
 	var target = Reader.property(_lib, &"_caller")
-	if scene == null or not target is Node or not is_instance_valid(target) or target.get_script() != _script or not scene.is_ancestor_of(target):
+	if scene == null or not target is Node or not is_instance_valid(target) or not scene.is_ancestor_of(target):
 		_ambiguous("Damage target or lifecycle is unsupported."); return
+	var target_script: Script = target.get_script()
+	if target_script != _script and not _reviewed_director_script(target, target_script):
+		_ambiguous("Damage target script is unsupported."); return
 	var base := "ai-weapondamage" if kind == "weapon" else "ai-explosiondamage"
 	if not _lib._wrapper_active.has(str(target.get_instance_id()) + ":" + base):
 		_ambiguous("Damage callback has no active wrapper."); return
@@ -316,7 +341,7 @@ func _begin(kind: String, actor, args: Array, typed: bool) -> void:
 	var death_hooks := _death_snapshot()
 	if death_hooks.is_empty():
 		_ambiguous("Death callback registry is unavailable."); return
-	_pending = {"target":weakref(target), "identity":target.get_instance_id(), "kind":kind,
+	_pending = {"target":weakref(target), "identity":target.get_instance_id(), "script":target_script, "kind":kind,
 		"actor":weakref(actor) if is_instance_valid(actor) else null, "actor_id":Trace.identity(actor),
 		"args":args.duplicate(), "expected":expected, "alive":not dead,
 		"player":actor == player and is_instance_valid(player) and player.is_in_group("Player"),
@@ -332,8 +357,10 @@ func _dispatch_counts() -> Array:
 
 func _step(target, death_increment: int = 0, extra_callbacks: int = 0) -> bool:
 	if _pending.is_empty(): return false
-	if not is_instance_valid(target) or _pending.target.get_ref() != target or target.get_script() != _script:
+	if not is_instance_valid(target) or _pending.target.get_ref() != target or target.get_script() != _pending.script:
 		_ambiguous("Damage target identity changed."); return false
+	if _pending.script != _script and not _reviewed_director_script(target, _pending.script):
+		_ambiguous("AI Director observation contract changed."); return false
 	if _pending.epoch != _epoch or _lib.seq() != _pending.seq + 1 + extra_callbacks:
 		_ambiguous("Damage dispatch or target changed inside the event.")
 	_pending.seq = _lib.seq()
@@ -358,8 +385,15 @@ func _death_before(direction, force) -> void:
 	if _pending.is_empty():
 		# An unpaired live Death supplies no attacker evidence.
 		if target is Object and is_instance_valid(target):
-			if target.get_script() == _script and target.get(&"dead") == false:
-				_ambiguous("Unpaired Death has no attacker evidence.")
+			var script: Script = target.get_script()
+			if script == _script:
+				if target.get(&"dead") == false:
+					_ambiguous("Unpaired Death has no attacker evidence.")
+			elif target is Node and _reviewed_director_script(target, script):
+				if target.get(&"dead") == false:
+					_ambiguous("AI Director death outside observed damage has no attacker evidence.")
+			else:
+				_ambiguous("Unpaired Death target script is unsupported.")
 			_seen[target.get_instance_id()] = true
 		return
 	var matched := _step(target, 1)

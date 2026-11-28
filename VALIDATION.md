@@ -1,5 +1,11 @@
 # Validation scope
 
+## 0.4.9 AI Director 1.19 acceptance, 28 November 2026
+
+The isolated live smoke used the 0.4.9-rc.1 VMZ (SHA-256 `becf159d38591cea294974c12f51a1e8c94db8dbfd87e70da3fc1e5bc589e341`), Road to Vostok 0.2.3.1/build 26332724, Metro 3.5.0, MCM 2.9.3 and the official AI Director 1.19 archive. Its bleeding and its HUD were off. Three screenshots show the Mini HUD skull at 0, 1 and 2; the diagnostic trace records exactly two accepted player weapon kills on distinct targets, with the session and visit counts moving to 1 and 2. The release package differs from the tested archive only in `mod.txt` and `CHANGELOG.txt` (normal name and 0.4.9 version, restored VostokMods update source, and release text). The runtime scripts and other payload entries are byte-identical.
+
+The isolated Godot fixture models direct player weapon and explosion credit, rival final blows after a player hit, and fail-closed handling of unpaired AI Director deaths. It does not execute AI Director or the game. No live grenade, bleed-out, rival-final-blow or combined VTK/AI Director scenario was tested. No claim is made about different AI Director versions or arbitrary subclasses. Existing baseline and shutdown evidence below is historical.
+
 ## 0.4.8 gameplay acceptance, 12 November 2026
 
 The user completed the focused optional-cell test in two isolated gameplay sessions, including quit/relaunch for saved-preference persistence. Both captures independently rehashed without missing, extra or mismatched files (83 and 89 manifest entries). The mounted Mini HUD archive in each capture is exactly SHA256 `fce79feabd62211a2d256d19f438c75f64f6ddcb4a17c6ec5aa55ba97ffee0f2`, matching the prepared 0.4.8 package. This evidence update changes documentation only; the tested package and runtime remain unchanged.
